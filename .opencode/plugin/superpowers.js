@@ -195,14 +195,6 @@ ${toolMapping}
                event.session?.id;
       };
 
-      // Inject bootstrap at session creation (before first user message)
-      if (event.type === 'session.created') {
-        const sessionID = getSessionID();
-        if (sessionID) {
-          await injectBootstrap(sessionID, false);
-        }
-      }
-
       // Re-inject bootstrap after context compaction (compact version to save tokens)
       if (event.type === 'session.compacted') {
         const sessionID = getSessionID();
@@ -210,6 +202,15 @@ ${toolMapping}
           await injectBootstrap(sessionID, true);
         }
       }
+    },
+    // Use system prompt transform hook to inject superpowers without model switching
+    // Fixes: https://github.com/obra/superpowers/issues/226
+    'experimental.chat.system.transform': async ({ sessionID }) => {
+      const bootstrapContent = getBootstrapContent(false);
+      if (bootstrapContent) {
+        return { system: bootstrapContent };
+      }
+      return { system: '' };
     }
   };
 };
